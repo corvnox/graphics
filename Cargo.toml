@@ -1,0 +1,10 @@
+[package]
+name = "corvnox-graphics"
+description = "Local bounded image protocol library for Corvnox Terminal: PNG/zlib/base64, Sixel, Kitty graphics, iTerm2 OSC 1337 and placement store"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/corvnox/graphics"
+[lib]
+path = "src/lib.rs"
