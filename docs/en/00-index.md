@@ -1,48 +1,48 @@
-# corvnox-graphics — overview
+# corvnox-graphics — index
 
-Local, bounded image protocol library for Corvnox Terminal. It decodes terminal
-graphics payloads into RGBA8 images and placements with quotas, without OS,
-filesystem, network or renderer dependencies.
+English | [Español](../es/00-index.md) · [Docs root](../README.md)
 
-## Layout
+## Purpose
 
-- `src/base64.rs` — strict bounded Base64.
-- `src/zlib.rs` — local zlib/DEFLATE (stored, fixed, dynamic Huffman, Adler-32).
-- `src/png.rs` — local PNG decoder (CRC32, color types 0/2/3/4/6, 8/16-bit,
-  filters 0–4, bounds before allocation).
-- `src/sixel.rs` — DCS Sixel decoder (colors, raster attributes, repeats, CR/LF).
-- `src/kitty.rs` — Kitty graphics APC parser (`a=t/T/p/d/q`, RGB/RGBA/PNG,
-  `o=z`, chunking, placements, query replies).
-- `src/iterm2.rs` — OSC 1337 `File`/`FilePart`/`FileEnd` inline images.
-- `src/store.rs` — `GraphicsStore` image store, placements, LRU quotas.
+`corvnox-graphics` is the bounded terminal graphics protocol layer for Corvnox
+Terminal. It decodes Sixel, Kitty graphics (APC `G`), iTerm2 OSC 1337 and PNG
+payloads into RGBA8 images, and stores images and placements under explicit
+quotas. It is `#![no_std]` + `alloc`, forbids `unsafe`, has zero external
+dependencies and no OS, filesystem, network or renderer coupling.
 
-## Public API
+## Current milestone
 
-- `Limits`, `RgbaImage`, `GraphicsError`, `GraphicsPayload`, `GraphicsOutcome`,
-  `GraphicsStore`, `Placement`.
-- `decode_base64`, `inflate_zlib`, `decode_png`, `decode_sixel`.
-- `KittyDecoder`, `Iterm2Decoder` for streaming/chunked payloads.
+Single-crate v0.1.0 (edition 2024, MSRV 1.100, package `corvnox-graphics`):
 
-`GraphicsStore::handle` accepts payloads forwarded by the kernel
-(`CoreEvent::Graphics`), enforces default quotas (64 MiB images, 8192 px
-dimension, 256 images, 1024 placements, 16 MiB payload) and records errors in
-`last_error` without panicking. `set_cell_size` drives cell-to-pixel
-placement sizing.
+- Local bounded Base64, zlib/DEFLATE (stored, fixed, dynamic Huffman, Adler-32)
+  and PNG (CRC-32, color types 0/2/3/4/6, 8/16-bit, filters 0-4).
+- Sixel DCS decoder, Kitty graphics decoder and iTerm2 OSC 1337 decoder.
+- `GraphicsStore`: LRU image/byte/count quotas, placement quota, bounded chunk
+  state, automatic ids and non-panicking hostile input handling.
+- Seven integration test files under `tests/` plus inline unit tests.
+- Not yet: rendering/compositing into a surface, animation frame scheduling,
+  Kitty file transmission (`t=f`), non-PNG iTerm2 formats, RFMT folder split of
+  the large decoder files.
 
-## Boundaries
+## Documentation map
 
-- No renderer, window, OS, filesystem or network access; no external crates.
-- File transmission types (`t=f`) and non-PNG iTerm2 formats are rejected
-  locally; hosts may add out-of-band local file loading with consent.
-- Hostile inputs are bounded; animation frames are not yet scheduled.
+| # | English | Español |
+|---|---|---|
+| 00 | [Index](00-index.md) | [Índice](../es/00-index.md) |
+| 01 | [Specification](01-specification.md) | [Especificación](../es/01-specification.md) |
+| 02 | [Build](02-build.md) | [Compilación](../es/02-build.md) |
+| 03 | [Usage](03-usage.md) | [Uso](../es/03-usage.md) |
+| 04 | [Requirements](04-requirements.md) | [Requisitos](../es/04-requirements.md) |
 
-## Build and test
+## Dependencies and boundaries
 
-```sh
-cargo fmt --all -- --check
-cargo clippy --all-targets -- -D warnings
-cargo test
-```
+None: no crates.io or git dependencies and no `corvnox-*` dependency. The
+`window`/`render` host (outside this repo) maps `corvnox_kernel::GraphicsEvent`
+payloads into `GraphicsStore::handle` and converts placements into renderer
+image layers. No lower layer depends on this crate.
 
-See the repository [README](../../README.md) and the `window` docs for host
-integration (`ImageLayer` compositing and PTY reply routing).
+## License
+
+- Code: `GPL-3.0-or-later` (`../../LICENSE`, `../../NOTICE`).
+- Documentation: `CC-BY-SA-4.0` unless stated otherwise; code snippets inherit
+  `GPL-3.0-or-later`.

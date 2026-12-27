@@ -1,48 +1,51 @@
-# corvnox-graphics — resumen
+# corvnox-graphics — índice
 
-Librería local y acotada de protocolos de imagen para Corvnox Terminal.
-Decodifica cargas de gráficos de terminal en imágenes RGBA8 y colocaciones con
-cuotas, sin dependencias de SO, sistema de archivos, red ni renderer.
+[English](../en/00-index.md) | Español · [Raíz de docs](../README.md)
 
-## Estructura
+## Propósito
 
-- `src/base64.rs` — Base64 estricto y acotado.
-- `src/zlib.rs` — zlib/DEFLATE local (almacenado, fijo, dinámico, Adler-32).
-- `src/png.rs` — decodificador PNG local (CRC32, tipos 0/2/3/4/6, 8/16 bits,
-  filtros 0–4, límites antes de asignar).
-- `src/sixel.rs` — decodificador Sixel DCS (colores, raster, repeticiones, CR/LF).
-- `src/kitty.rs` — parser APC de Kitty graphics (`a=t/T/p/d/q`, RGB/RGBA/PNG,
-  `o=z`, troceado, colocaciones, respuestas de consulta).
-- `src/iterm2.rs` — imágenes inline OSC 1337 `File`/`FilePart`/`FileEnd`.
-- `src/store.rs` — `GraphicsStore`: imágenes, colocaciones y cuotas LRU.
+`corvnox-graphics` es la capa acotada de protocolos de gráficos de terminal para
+Corvnox Terminal. Decodifica cargas Sixel, Kitty graphics (APC `G`), iTerm2
+OSC 1337 y PNG en imágenes RGBA8, y almacena imágenes y colocaciones bajo cuotas
+explícitas. Es `#![no_std]` + `alloc`, prohíbe `unsafe`, no tiene dependencias
+externas ni acoplamiento a SO, sistema de archivos, red o renderer.
 
-## API pública
+## Hito actual
 
-- `Limits`, `RgbaImage`, `GraphicsError`, `GraphicsPayload`, `GraphicsOutcome`,
-  `GraphicsStore`, `Placement`.
-- `decode_base64`, `inflate_zlib`, `decode_png`, `decode_sixel`.
-- `KittyDecoder`, `Iterm2Decoder` para cargas en streaming/troceadas.
+Crate único v0.1.0 (edición 2024, MSRV 1.100, paquete `corvnox-graphics`):
 
-`GraphicsStore::handle` recibe cargas reenviadas por el kernel
-(`CoreEvent::Graphics`), aplica cuotas por defecto (64 MiB de imágenes, 8192 px
-de dimensión, 256 imágenes, 1024 colocaciones, 16 MiB de carga) y guarda
-errores en `last_error` sin entrar en pánico. `set_cell_size` calcula el tamaño
-de colocación en celdas.
+- Base64, zlib/DEFLATE (almacenado, fijo, dinámico Huffman, Adler-32) y PNG
+  (CRC-32, tipos de color 0/2/3/4/6, 8/16 bits, filtros 0-4) locales y acotados.
+- Decodificadores Sixel DCS, Kitty graphics e iTerm2 OSC 1337.
+- `GraphicsStore`: cuotas LRU de imágenes/bytes/recuento, cuota de colocaciones,
+  estado de troceado acotado, ids automáticos y manejo de entradas hostiles sin
+  pánicos.
+- Siete archivos de pruebas de integración bajo `tests/` más pruebas unitarias en
+  línea.
+- Pendiente: renderizado/composición en superficie, planificación de fotogramas
+  de animación, transmisión de archivos Kitty (`t=f`), formatos iTerm2 distintos
+  de PNG y división RFMT en carpetas de los archivos de decodificador grandes.
 
-## Límites
+## Mapa de documentación
 
-- Sin renderer, ventana, SO, archivos ni red; sin crates externos.
-- Los tipos de archivo (`t=f`) y formatos iTerm2 distintos de PNG se rechazan
-  localmente; el host puede añadir carga local con consentimiento.
-- Entradas hostiles quedan acotadas; la animación aún no se planifica.
+| # | English | Español |
+|---|---|---|
+| 00 | [Index](../en/00-index.md) | [Índice](00-index.md) |
+| 01 | [Specification](../en/01-specification.md) | [Especificación](01-specification.md) |
+| 02 | [Build](../en/02-build.md) | [Compilación](02-build.md) |
+| 03 | [Usage](../en/03-usage.md) | [Uso](03-usage.md) |
+| 04 | [Requirements](../en/04-requirements.md) | [Requisitos](04-requirements.md) |
 
-## Compilar y probar
+## Dependencias y límites
 
-```sh
-cargo fmt --all -- --check
-cargo clippy --all-targets -- -D warnings
-cargo test
-```
+Ninguna: sin dependencias de crates.io ni git y sin dependencia `corvnox-*`. El
+host `window`/`render` (fuera de este repo) mapea cargas
+`corvnox_kernel::GraphicsEvent` a `GraphicsStore::handle` y convierte
+colocaciones en capas de imagen del renderizador. Ninguna capa inferior depende
+de este crate.
 
-Ver el [README](../../README.md) y los docs de `window` para la integración
-(`ImageLayer` y respuestas al PTY).
+## Licencia
+
+- Código: `GPL-3.0-or-later` (`../../LICENSE`, `../../NOTICE`).
+- Documentación: `CC-BY-SA-4.0` salvo que se indique otra cosa; los fragmentos de
+  código heredan `GPL-3.0-or-later`.
