@@ -208,6 +208,22 @@ impl GraphicsStore {
         self.total_image_bytes
     }
 
+    /// Shifts row-anchored placements with terminal scrolling.
+    ///
+    /// `delta_rows` is positive when content moved down (placements move down)
+    /// and negative when content scrolled up (placements move up). Returns
+    /// `true` when any placement moved. Placements clipped off-screen remain
+    /// stored until deleted or cleared and are clipped by the renderer.
+    pub fn scroll(&mut self, delta_rows: i32) -> bool {
+        if delta_rows == 0 || self.placements.is_empty() {
+            return false;
+        }
+        for placement in &mut self.placements {
+            placement.row = placement.row.saturating_add(delta_rows);
+        }
+        true
+    }
+
     /// Removes all images, placements and pending decoder state.
     ///
     /// Limits, cell size and the last error are reset as well.

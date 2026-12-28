@@ -686,3 +686,17 @@ fn sixel_store_matches_decoder_pixels() {
     let stored: &RgbaImage = store.image(1).expect("stored image");
     assert_eq!(stored, &decoded);
 }
+
+#[test]
+fn scroll_shifts_placements_and_reports_changes() {
+    let mut store = GraphicsStore::new(Limits::default());
+    let payload = kitty_rgb("a=T,f=24,s=1,v=1,i=1", &[1, 2, 3]);
+    let outcome = kitty(&mut store, &payload, 3, 2);
+    assert!(outcome.changed);
+    assert_eq!(store.placements()[0].row, 3);
+    assert!(!store.scroll(0));
+    assert!(store.scroll(-2));
+    assert_eq!(store.placements()[0].row, 1);
+    assert!(store.scroll(1));
+    assert_eq!(store.placements()[0].row, 2);
+}
