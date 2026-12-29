@@ -4,71 +4,83 @@
 
 - Decode Base64, zlib/DEFLATE, PNG, Sixel, Kitty graphics and iTerm2 OSC 1337
   payloads into validated `RgbaImage` values without external crates, OS,
-  filesystem, network or renderer access.
-- Accept optional leading `G` and actions `a=t/T/p/d/q` for Kitty; medium `d`,
-  formats `24`, `32` and `100`, `o=z`, chunked transfers `m=1..0`, quiet modes
-  `q=0/1/2`, delete selectors `d=a/A/i/I/p/P`, and emit framed `OK`/error replies.
-- Accept iTerm2 `File=`, `FilePart=`, `FileEnd`, `FileEnd=` with PNG images and
-  `auto`/cells/`Npx`/percent dimensions; treat `inline=0` as `Ignore`; reject
-  non-PNG formats.
-- Decode Sixel color registers, raster attributes, repeats, CR/LF and `P2`
+  filesystem, shared memory, network or renderer access.
+- Kitty actions `a=t/T/p/d/q/f/a/c`; medium `d` only (`t=f/t=t/s` reject with
+  `EBADF`); formats `24`, `32`, `100`; `o=z`; chunked `m=1..0` including `a=f`
+  continuation markers; quiet `q=0/1/2`; framed `OK`/`E<code>:<msg>` replies.
+- Kitty placement options `p`, `c/r`, `x/y/X/Y`, `z`, `w/h`, `C=1`, `U=1`,
+  relative `P/Q/H/V`; delete selectors `a/A`, `i/I`, `p/P` (legacy placement
+  id or cell x/y), `c/C` cursor, `q/Q` cell+z, `x/X` column, `y/Y` row, `r/R`
+  image range, `f/F` frames; `d=z` ignored for compatibility.
+- Kitty animation: frames `a=f` (raw RGB/RGBA/PNG, zlib, chunked; edit target
+  `r`, base `c`, rectangle `x/y/s/v`, `X=1` overwrite, `Y` background, `z`
+  gap, `N` transient); control `a=a` (`s` state, `r`+`z` gap, `c` current,
+  `v` loops); compose `a=c` (`r/c/x/y/X/Y/w/h/C`).
+- iTerm2 `File=`, `FilePart=`, `FileEnd` PNG with `auto`/cells/`Npx`/percent
+  dimensions; `inline=0` -> `Ignore`; non-PNG rejected.
+- Sixel color registers, raster attributes, repeats, CR/LF and `P2`
   transparency; validate dimensions before allocating.
-- `GraphicsStore`: route `GraphicsPayload`, store images with requested or
-  automatic ids, add/replace/evict placements, apply LRU image/byte/count quotas,
-  apply delete selectors, record failures in `last_error`, and expose image and
-  placement queries.
-- Enforce `Limits` defaults (64 MiB image bytes, 8192 px dimension, 256 images,
-  1024 placements, 16 MiB payload) and reject over-limit input with
-  `GraphicsError` or a bounded protocol error reply.
+- `GraphicsStore`: route payloads, requested/automatic ids, placements,
+  relative resolution with parent/cycle/depth validation and cascade delete,
+  LRU image/byte/count/frame quotas, animation frame/byte/duration/gap quotas,
+  deterministic `tick_ms`/`advance_animation` and pure `image_frame`, delete
+  selectors, `last_error`, placement metadata accessors, `scroll`, `clear`.
+- Enforce `Limits` defaults (64 MiB bytes, 8192 px, 256 images, 1024
+  placements, 16 MiB payload) and `AnimationLimits` defaults (256 frames/image,
+  4096 total frames, 64 MiB animation bytes, 600000 ms duration, 60000 ms gap,
+  relative depth 32); reject with `GraphicsError` or bounded protocol reply.
 
 ## Non-functional
 
-- `#![no_std]` + `alloc`, `#![forbid(unsafe_code)]`, zero external dependencies.
-- Deterministic decoding and store behavior; no clocks, randomness, environment,
-  filesystem or network access.
-- RFMT-oriented layout: wiring-only `lib.rs`, one responsibility per source
-  file; large decoders remain single files for now.
+- `#![no_std]` + `alloc`, `#![forbid(unsafe_code)]`, zero external deps.
+- Deterministic decoding/store behavior; no clocks, randomness, environment,
+  filesystem, shared memory or network access.
+- RFMT folder layout: `src/kitty/` and `src/store/` responsibilities split into
+  files <=~250 lines with wiring-only `mod.rs`; remaining `png.rs`, `zlib.rs`,
+  `sixel.rs`, `iterm2.rs` stay flat until split.
 - Bilingual EN/ES docs at most 100 lines each with valid relative links.
 - GPL-3.0-or-later with SPDX headers in source/test files; docs CC-BY-SA-4.0.
 
 ## Security
 
-- Hostile payloads must not panic: all parsing uses checked arithmetic and
-  bounds-checked slicing; allocation is gated by `Limits` before `Vec` growth
-  (including `try_reserve_exact` paths) and bounded work budgets in decoders.
-- PNG verifies CRC-32 on every chunk, rejects unknown critical chunks, enforces
-  chunk ordering and validates `PLTE`/`tRNS`; zlib validates headers, checks
-  backreference bounds, rejects trailing data and verifies Adler-32.
-- Kitty/iTerm2 chunk state and pending transfers are bounded by payload and
-  image quotas; `GraphicsStore::handle` captures errors instead of panicking.
-- No file access: Kitty `t=f` is rejected (`EBADF`) and iTerm2 non-PNG is
-  rejected; out-of-band file loading is a host/host-policy decision.
+- Hostile payloads never panic: checked arithmetic, bounded slicing, quotas
+  checked before allocation (`try_reserve_exact` paths) and bounded work
+  budgets in decoders, x/y alpha blend, compose and `tick_ms` (<=4096
+  transitions/image/call).
+- PNG verifies CRC-32 and ordering; zlib checks header/backreferences/trailing
+  data/Adler-32; huge dimensions, zlib bombs, chunk floods, frame floods,
+  duration/gap/byte/frame quotas and over-bounds rectangles reject safely.
+- Kitty/iTerm2 chunk state and pending transfers are bounded by payload/image
+  quotas; store-level failures rewrite `OK` replies to protocol errors
+  (`ENOSPC`, `EINVAL`, `ENOENT`, `ENOPARENT`, `ECYCLE`, `ETOODEEP`, `EBADF`)
+  and record `last_error`.
+- No file/shm access: Kitty `t=f`/`t=t`/`t=s` rejected with `EBADF`; iTerm2
+  non-PNG rejected; filename metadata not written; out-of-band file loading is
+  a host policy decision.
 
 ## Compatibility
 
-- Edition 2024, toolchain 1.100.0 pinned, MSRV 1.100; Rust 1.100 features such
-  as `Option::is_none_or`, `as_chunks` and `div_ceil`.
-- `no_std + alloc` library; host applications add `std` for I/O and PTY replies.
-- Pre-1.0 (`0.1.0`) public API; breaking changes may occur before 1.0.
-- Uses `corvnox_kernel::GraphicsEvent` only in host integration outside this
-  crate; the crate itself has no Corvnox dependency.
+- Edition 2024, toolchain 1.100.0 pinned, MSRV 1.100.
+- `no_std + alloc` library; hosts add `std` for I/O and PTY replies.
+- Pre-1.0 (`0.1.0`) public API; additive changes may occur before 1.0.
+- No Corvnox dependency in this crate; host integration uses
+  `corvnox_kernel::GraphicsEvent` outside the crate.
 
 ## Intentionally not implemented yet
 
-- No rendering, compositing, alpha blending, surface output or GPU backend.
-- No animation frame scheduling or timing; Kitty animation frames are handled
-  only as transmitted images/placements.
-- No Kitty file transmission (`t=f`), shared-memory transmission, non-PNG raw
-  iTerm2 formats, or non-PNG image codecs.
-- No RFMT folder split of `kitty.rs`, `png.rs`, `zlib.rs`, `sixel.rs`,
-  `iterm2.rs`, `store.rs`; no benchmarks or fuzz targets yet (mutation tests are
-  in-process).
+- No rendering, compositing, alpha output surface, GPU backend, cell-grid
+  Unicode placeholder (`U+10EEEE`) rendering or animation clock/pause logic.
+- No Kitty file/temp/shared-memory transmission, no non-PNG iTerm2 formats, no
+  non-PNG/JPEG/WebP/GIF codecs.
+- No RFMT split of `png.rs`, `zlib.rs`, `sixel.rs`, `iterm2.rs`; no fuzz
+  targets or checked-in benchmark harness yet.
 
 ## Testing and next steps
 
-- Seven integration files (`base`, `png`, `zlib`, `sixel`, `kitty`, `iterm2`,
-  `store`) plus inline unit tests cover decoding, quotas, replies, LRU eviction,
-  replacement, `clear` and hostile inputs without panics.
-- Next: split large files per RFMT, add fuzz targets/benchmarks, add golden
-  fixtures and additional protocol edge cases, and keep the host rendering
-  contract documented in `window`/`render`.
+- Nine integration files (`base`, `png`, `zlib`, `sixel`, `kitty`,
+  `kitty_animation`, `kitty_placements`, `iterm2`, `store`) plus inline unit
+  tests cover decoders, animation fixtures/quota rejects, relative placement
+  errors/cascade, delete selectors, placeholder metadata, media rejection, LRU
+  eviction, replacement, `clear`, `scroll` and hostile inputs without panics.
+- Next: split remaining large decoders per RFMT, add fuzz targets/benchmarks,
+  add golden fixtures and keep the host rendering contract documented.

@@ -15,11 +15,13 @@
 
 ## Estructura
 
-- `src/` mantiene una responsabilidad por archivo en la raíz del crate:
-  `base64.rs`, `error.rs`, `iterm2.rs`, `kitty.rs`, `png.rs`, `sixel.rs`,
-  `store.rs`, `types.rs`, `zlib.rs`; `lib.rs` solo cablea módulos y reexporta.
-- `tests/` tiene siete archivos de integración: `base.rs`, `png.rs`, `sixel.rs`,
-  `kitty.rs`, `iterm2.rs`, `store.rs`, `zlib.rs`.
+- `src/lib.rs` solo cablea módulos y reexporta. Los decodificadores pequeños
+  siguen planos (`base64.rs`, `error.rs`, `iterm2.rs`, `png.rs`, `sixel.rs`,
+  `types.rs`, `zlib.rs`); `kitty/` y `store/` son carpetas de responsabilidad
+  RFMT con `mod.rs` solo de cableado y archivos hermanos <=~250 líneas.
+- `tests/` tiene nueve archivos de integración: `base.rs`, `png.rs`, `sixel.rs`,
+  `kitty.rs`, `kitty_animation.rs`, `kitty_placements.rs`, `iterm2.rs`,
+  `store.rs`, `zlib.rs`.
 - `docs/` contiene documentación bilingüe EN/ES más `docs/README.md`.
 
 ## Comandos

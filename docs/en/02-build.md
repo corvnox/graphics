@@ -14,11 +14,13 @@
 
 ## Layout
 
-- `src/` keeps one responsibility per file at the crate root: `base64.rs`,
-  `error.rs`, `iterm2.rs`, `kitty.rs`, `png.rs`, `sixel.rs`, `store.rs`,
-  `types.rs`, `zlib.rs`; `lib.rs` only wires modules and re-exports.
-- `tests/` has seven integration files: `base.rs`, `png.rs`, `sixel.rs`,
-  `kitty.rs`, `iterm2.rs`, `store.rs`, `zlib.rs`.
+- `src/lib.rs` only wires modules and re-exports. Small decoders stay flat
+  (`base64.rs`, `error.rs`, `iterm2.rs`, `png.rs`, `sixel.rs`, `types.rs`,
+  `zlib.rs`); `kitty/` and `store/` are RFMT responsibility folders with
+  wiring-only `mod.rs` and sibling files <=~250 lines.
+- `tests/` has nine integration files: `base.rs`, `png.rs`, `sixel.rs`,
+  `kitty.rs`, `kitty_animation.rs`, `kitty_placements.rs`, `iterm2.rs`,
+  `store.rs`, `zlib.rs`.
 - `docs/` holds bilingual EN/ES docs plus `docs/README.md`.
 
 ## Commands
@@ -51,10 +53,12 @@ bit-flip mutation fuzzing; PNG color types, 8/16-bit, filters, multiple `IDAT`,
 CRC, quotas, invalid headers/palette/tRNS/IDAT, truncation and byte mutation;
 sixel palette, repeats, raster clipping, CR/LF, transparency, limits and
 malformed input; Kitty transmit/place/delete/query, chunking, quiet modes,
-errors and leading `G`; iTerm2 single/chunked, dimensions, `inline=0`, limits
-and non-PNG rejection; store placement, quotas, LRU eviction, replacement,
-clear and hostile-payload non-panicking. Inline unit tests live in
-`base64.rs`, `error.rs` and `types.rs`.
+errors and leading `G`; Kitty animation frames/control/compose/tick/frame
+selection, relative placements/cycles/depth/cascade, delete selectors,
+placeholder metadata and file/temp/shm rejection; iTerm2 single/chunked,
+dimensions, `inline=0`, limits and non-PNG rejection; store placement, quotas,
+LRU eviction, replacement, clear and hostile-payload non-panicking. Inline
+unit tests live in `base64.rs`, `error.rs` and `types.rs`.
 
 ## License headers
 
