@@ -25,9 +25,15 @@ mod zlib;
 pub use base64::decode_base64;
 pub use error::GraphicsError;
 pub use iterm2::{Iterm2Action, Iterm2Decoder};
-pub use kitty::{KittyAction, KittyDecoder, KittyDelete, KittyOutcome, KittyPlacement};
+pub use kitty::{
+    KittyAction, KittyAnimationControl, KittyCompose, KittyDecoder, KittyDelete, KittyFrame,
+    KittyOutcome, KittyPlacement, KittyPlacementOptions,
+};
 pub use png::decode_png;
 pub use sixel::decode_sixel;
-pub use store::{GraphicsOutcome, GraphicsPayload, GraphicsStore, Placement};
+pub use store::{
+    AnimationLimits, AnimationState, GraphicsOutcome, GraphicsPayload, GraphicsStore, Placement,
+    PlacementMeta,
+};
 pub use types::{Limits, RgbaImage};
 pub use zlib::inflate_zlib;
